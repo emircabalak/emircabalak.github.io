@@ -1,0 +1,51 @@
+# Opens an issue on the first of every month asking whether case 4 is written yet.
+# It stops nagging once an issue is already open, and I close it when the case ships.
+name: Next case reminder
+
+on:
+  schedule:
+    - cron: "0 9 1 * *"
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open the reminder unless one is already open
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const label = "next-case";
+            const open = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: "open", labels: label,
+            });
+            if (open.data.length) {
+              core.info(`Already open: #${open.data[0].number}. Not opening another.`);
+              return;
+            }
+            await github.rest.issues.create({
+              owner: context.repo.owner, repo: context.repo.repo,
+              labels: [label],
+              title: "Case 4: the held-out month",
+              body: [
+                "split.html says a held-out future month is the number that would actually count,",
+                "and that the run does not exist yet. This is the monthly nudge to go and do it.",
+                "",
+                "Three beats, same as the other three cases:",
+                "",
+                "- The problem: all three figures on split.html come from cross-validation.",
+                "  A time-aware fold is closer to the real question than a random one and it is",
+                "  still not a month sealed away and never touched.",
+                "- What I did: seal the last month, train on everything before it, score once.",
+                "  Also check whether a handful of large clients dominate the folds, which",
+                "  split.html admits is on the list and not done.",
+                "- What came of it: whatever the number is. It will probably be lower than 0.68.",
+                "",
+                "Steps to add the page are in the capstone note, deliverables/",
+                "W6-CAP-impact-project/how-to-add-the-next-case.md.",
+              ].join("\n"),
+            });
